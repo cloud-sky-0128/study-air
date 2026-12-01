@@ -1,7 +1,7 @@
 /* ============================================================
    讀書航空 — 目的地戳章
-   每個戳章是 200×200 的 SVG：上方中文城市名、中間地標插畫、
-   下方英文緞帶、最下面日期。插畫只用 currentColor（墨色），
+   復古郵戳風格：外圈環形英文城市名與日期、中間地標插畫、
+   下方中文城市名，旁邊有波浪銷印線與斑駁墨跡。插畫只用 currentColor（墨色），
    所以換顏色只要改 color。
    插畫區域大約在 x 42–158、y 56–138。
    ============================================================ */
@@ -11,17 +11,16 @@
 
   /* 地區：墨色 + 外框形狀 */
   const REGION_STYLE = {
-    '日本': { ink: '#b8323b', frame: 'circle' },
-    '韓國': { ink: '#5b4a9b', frame: 'circle' },
-    '港澳': { ink: '#c2571b', frame: 'circle' },
-    '中國': { ink: '#8f2f4d', frame: 'circle' },
-    '東南亞': { ink: '#16775f', frame: 'arch' },
-    '南亞中東': { ink: '#a3611a', frame: 'arch' },
-    '歐洲': { ink: '#283f8c', frame: 'arch' },
-    '北美': { ink: '#2f4f6f', frame: 'rect' },
-    '大洋洲': { ink: '#1d7fa8', frame: 'circle' },
+    '日本': { ink: '#b8323b', frame: 'plain' },
+    '韓國': { ink: '#5b4a9b', frame: 'plain' },
+    '港澳': { ink: '#c2571b', frame: 'plain' },
+    '中國': { ink: '#8f2f4d', frame: 'plain' },
+    '東南亞': { ink: '#16775f', frame: 'scallop' },
+    '南亞中東': { ink: '#a3611a', frame: 'dots' },
+    '歐洲': { ink: '#283f8c', frame: 'dots' },
+    '北美': { ink: '#2f4f6f', frame: 'dots' },
+    '大洋洲': { ink: '#1d7fa8', frame: 'scallop' },
   };
-  const GOLD = '#a57a00';
 
   /* 戳章上的英文名（緞帶）與較短的中文名 */
   const EN = {
@@ -257,39 +256,78 @@
     const key = { NRT: 'TOKYO', HND: 'TOKYO', DMK: 'BKK' }[code] || code;
     return ART[key] || REGION_ART[r && r.region] || REGION_ART['日本'];
   };
-  SA.stampHasArt = code => !!ART[{ NRT: 'TOKYO', HND: 'TOKYO', DMK: 'BKK' }[code] || code];
 
-  /* ---------- 外框 ---------- */
-  const FRAMES = {
-    circle: `<circle cx="100" cy="100" r="93" class="o" style="stroke-width:4"/><circle cx="100" cy="100" r="85" class="o thin"/>`,
-    arch: `<path d="M24 190 V82 A76 76 0 0 1 176 82 V190 Z" class="o" style="stroke-width:4"/><path d="M32 183 V82 A68 68 0 0 1 168 82 V183 Z" class="o thin"/>`,
-    rect: `<rect x="14" y="14" width="172" height="172" rx="18" class="o" style="stroke-width:4"/><rect x="22" y="22" width="156" height="156" rx="12" class="o thin"/>`,
+  /* ---------- 復古郵戳外框 ----------
+     座標：郵戳圓心 (130,100)，外圈 r92、內圈 r66；兩圈之間是環形文字。
+     viewBox 260 寬，左右留空間給郵戳的波浪銷印線。 */
+  const CX = 130, CY = 100;
+  const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  const ring = {
+    plain: `<circle cx="${CX}" cy="${CY}" r="92" class="o" style="stroke-width:4.2"/>`,
+    dots: `<circle cx="${CX}" cy="${CY}" r="92" class="o" style="stroke-width:3"/><circle cx="${CX}" cy="${CY}" r="86.5" class="o" style="stroke-width:2;stroke-dasharray:0 6.2"/>`,
+    scallop: (() => {
+      let d = '';
+      for (let i = 0; i <= 36; i++) {
+        const a = i / 36 * Math.PI * 2, rr = i % 2 ? 88 : 95;
+        d += `${i ? 'L' : 'M'}${(CX + Math.cos(a) * rr).toFixed(1)} ${(CY + Math.sin(a) * rr).toFixed(1)} `;
+      }
+      return `<path d="${d}Z" class="o" style="stroke-width:2.6"/>`;
+    })(),
+  };
+  const star = (x, y, r = 4.5) => {
+    let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; d += `${i ? 'L' : 'M'}${(x + Math.cos(a) * rr).toFixed(1)} ${(y + Math.sin(a) * rr).toFixed(1)}`; }
+    return `<path class="f" d="${d}Z"/>`;
+  };
+  /* 波浪銷印線：從郵戳邊緣延伸出去 */
+  const cancel = side => {
+    const x0 = side > 0 ? 196 : 4, x1 = side > 0 ? 256 : 64;
+    return [62, 78, 94, 110, 126, 142].map((y, i) => {
+      let d = `M${x0} ${y}`; for (let x = x0; x < x1; x += 15) d += ` q3.75 ${i % 2 ? 5 : -5} 7.5 0 t7.5 0`;
+      return `<path class="o" style="stroke-width:1.8" d="${d}"/>`;
+    }).join('');
   };
 
-  const STYLE = `.o{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}.o.thin,.thin{stroke-width:1.2}.f{fill:currentColor}.t{fill:currentColor;fill-opacity:.14}.p{fill:${PAPER}}`;
+  const STYLE = `.o{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}.o.thin,.thin{stroke-width:1.2}.art .o{stroke-width:2.8}.art .o.thin,.art .thin{stroke-width:1.6}.f{fill:currentColor}.t{fill:currentColor;fill-opacity:.14}.p{fill:${PAPER}}`;
   const FONT = `'Microsoft JhengHei','PingFang TC','Noto Sans TC',sans-serif`;
+  const TYPE = `'Courier New',Courier,'Nimbus Mono PS',monospace`;
   const pad2 = n => String(n).padStart(2, '0');
+  const hashOf = s => [...String(s)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
-  /* f：完成的航班。回傳完整的 <svg> 字串（可以直接放進網頁，也可以畫到分享卡片上） */
-  SA.stampSVG = function (f, opts = {}) {
+  /* f：完成的航班。回傳完整的 <svg> 字串（網頁和分享卡片都用這個） */
+  SA.stampSVG = function (f) {
     const r = SA.ROUTE[f.code]; if (!r) return '';
     const st = REGION_STYLE[r.region] || REGION_STYLE['日本'];
-    const ink = f.ret ? GOLD : st.ink;
-    const name = SA.stampName(f.code) + (f.ret ? ' 來回' : '');
-    const en = f.ret ? 'ROUND TRIP' : EN[f.code] || f.code;
+    const h = hashOf(f.id || f.code), seed = h % 6, side = h % 3 === 0 ? -1 : 1;
+    const name = SA.stampName(f.code);
+    const en = EN[f.code] || f.code;
     const d = new Date(f.completedAt);
-    const date = `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`;
-    const enSize = en.length > 13 ? 9.5 : en.length > 10 ? 11 : 12.5;
-    const nameSize = name.length > 4 ? 18 : 21;
-    const size = opts.size ? ` width="${opts.size}" height="${opts.size}"` : '';
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"${size} style="color:${ink}" class="stamp-svg" role="img" aria-label="${name} 戳章">
+    const date = `${f.code} · ${pad2(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    const enSize = en.length > 11 ? 13 : en.length > 8 ? 15.5 : 18;
+    const enSpace = en.length > 11 ? 1.5 : 3;
+    const nameSize = name.length > 4 ? 15 : 18;
+    const fid = `sa-worn-${seed}`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 200" style="color:${st.ink}" class="stamp-svg" role="img" aria-label="${name} 戳章 ${date}">
       <style>${STYLE}</style>
-      ${FRAMES[f.ret ? 'circle' : st.frame]}
-      <text x="100" y="${st.frame === 'arch' && !f.ret ? 50 : 47}" text-anchor="middle" fill="currentColor" font-family="${FONT}" font-weight="900" font-size="${nameSize}" letter-spacing="2">${name}</text>
-      <g>${artFor(f.code)}</g>
-      <path class="f" d="M22 142 H178 L170 152 L178 162 H22 L30 152 Z"/>
-      <text x="100" y="156.5" text-anchor="middle" fill="${PAPER}" font-family="Consolas,'SF Mono',Menlo,monospace" font-weight="700" font-size="${enSize}" letter-spacing="1.5">${en}</text>
-      <text x="100" y="177" text-anchor="middle" fill="currentColor" font-family="Consolas,'SF Mono',Menlo,monospace" font-weight="700" font-size="9.5" letter-spacing="1">${date}</text>
+      <defs>
+        <filter id="${fid}" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="${seed + 3}" result="n"/>
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  11 0 0 0 -3.1" result="m"/>
+          <feComposite in="SourceGraphic" in2="m" operator="in"/>
+        </filter>
+        <path id="sa-top" d="M${CX - 73} ${CY} A73 73 0 0 1 ${CX + 73} ${CY}"/>
+        <path id="sa-bot" d="M${CX - 85} ${CY} A85 85 0 0 0 ${CX + 85} ${CY}"/>
+      </defs>
+      <g filter="url(#${fid})">
+        ${cancel(side)}
+        ${ring[st.frame]}
+        <circle cx="${CX}" cy="${CY}" r="66" class="o" style="stroke-width:2.4"/>
+        <text fill="currentColor" font-family="${TYPE}" font-weight="700" font-size="${enSize}" letter-spacing="${enSpace}"><textPath href="#sa-top" startOffset="50%" text-anchor="middle">${en}</textPath></text>
+        <text fill="currentColor" font-family="${TYPE}" font-weight="700" font-size="12" letter-spacing="1"><textPath href="#sa-bot" startOffset="50%" text-anchor="middle">${date}</textPath></text>
+        ${star(CX - 79, CY)}${star(CX + 79, CY)}
+        <g class="art" transform="translate(${CX} 90) scale(0.78) translate(-100 -95)">${artFor(f.code)}</g>
+        <path class="o" style="stroke-width:1.6" d="M${CX - 36} 129 H${CX + 36}"/>
+        <text x="${CX}" y="149" text-anchor="middle" fill="currentColor" font-family="${FONT}" font-weight="900" font-size="${nameSize}" letter-spacing="3">${name}</text>
+      </g>
     </svg>`;
   };
 

@@ -223,7 +223,7 @@
   function showArrivalModal(f) {
     const L = leg(f), r = L.r, li = localInfo(L.dest, new Date());
     let rating = f.rating || 0;
-    showModal(`<div class="arr-stamp">${SA.stampSVG(f)}</div>
+    showModal(`${f.ret ? '<div class="emoji">🏠</div>' : `<div class="arr-stamp">${SA.stampSVG(f)}</div>`}
       <h3>${f.ret ? '歡迎回到台灣！' : `歡迎抵達 ${esc(r.city)}！`}</h3>
       <div class="local">${f.ret ? `🔁 完成 台北 ⇄ ${esc(r.city)} 來回・台灣時間 <b>${li.time}</b>`
                                   : `🕐 ${esc(r.city)}當地時間 <b>${li.time}</b>（${li.diffText}）`}</div>
@@ -580,15 +580,24 @@
         <div class="a-desc">${a.desc}</div>${t ? `<div class="a-date">${fmtDate(t)} 解鎖</div>` : ''}</div>`;
     }).join('');
 
-    $('#stampInfo').textContent = S.flights.length ? `${S.flights.length} 個戳章` : '';
-    if (!S.flights.length) { $('#stamps').innerHTML = '<div class="empty">還沒有任何戳章，完成第一趟飛行就能蓋章！</div>'; return; }
-    $('#stamps').innerHTML = S.flights.map((f, i) => ({ f, i })).reverse().map(({ f, i }) => {
-      if (!SA.ROUTE[f.code]) return '';
+    // 回程不另外蓋章，而是在去程的戳章上標示「來回」
+    const out = S.flights.filter(f => !f.ret && SA.ROUTE[f.code]);
+    const rt = {}, open = {};
+    for (const f of S.flights) {
+      if (!f.ret) { (open[f.code] = open[f.code] || []).push(f.id); continue; }
+      const id = (open[f.code] || []).pop();
+      if (id) { rt[id] = f; if (stampAnimId === f.id) stampAnimId = id; }
+    }
+    const trips = Object.keys(rt).length;
+    $('#stampInfo').textContent = out.length ? `${out.length} 個戳章` + (trips ? `・${trips} 趟來回` : '') : '';
+    if (!out.length) { $('#stamps').innerHTML = '<div class="empty">還沒有任何戳章，完成第一趟飛行就能蓋章！</div>'; return; }
+    $('#stamps').innerHTML = out.map((f, i) => ({ f, i })).reverse().map(({ f, i }) => {
       const hash = [...f.code].reduce((s, ch) => s + ch.charCodeAt(0), 0);
       const rot = ((i * 37 + hash) % 13) - 6;
       const anim = f.id === stampAnimId ? 'stamp-in' : '';
-      return `<div class="stamp ${anim}" style="--r:${rot}deg" title="${esc(SA.stampName(f.code))}・${SA.hText(f.h)}">
-        ${SA.stampSVG(f)}${f.task ? `<div class="s-task">${esc(f.task)}</div>` : ''}</div>`;
+      const back = rt[f.id];
+      return `<div class="stamp ${anim}" style="--r:${rot}deg" title="${esc(SA.stampName(f.code))}・${SA.hText(f.h)}${back ? `・${fmtDate(back.completedAt)} 回程` : ''}">
+        ${SA.stampSVG(f)}${back ? '<span class="s-rt">⇄ 來回</span>' : ''}${f.task ? `<div class="s-task">${esc(f.task)}</div>` : ''}</div>`;
     }).join('');
     stampAnimId = null;
   }

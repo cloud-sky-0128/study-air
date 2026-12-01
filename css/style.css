@@ -177,12 +177,13 @@ body.focus .countdown{font-size:clamp(72px,17vw,200px)}
 .passport{background:#1b2a4a;border-radius:16px;padding:20px;border:1px solid #2b3d66}
 .passport-head{display:flex;justify-content:space-between;align-items:center;color:#d9c27a;letter-spacing:2px;font-size:12px;margin-bottom:14px;gap:8px;flex-wrap:wrap}
 .stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:14px;background:#f3eedf;border-radius:10px;padding:20px;min-height:160px}
-.stamp{transform:rotate(var(--r));opacity:.9;text-align:center}
+.stamp{transform:rotate(var(--r));opacity:.92;text-align:center}
+.stamp .s-rt{display:inline-block;margin-top:2px;font:700 10px/1 'Courier New',monospace;letter-spacing:1px;color:#8a6a1c;border:1.5px solid currentColor;border-radius:4px;padding:3px 5px}
 .stamp svg{display:block;width:100%;height:auto}
 .stamp .s-task{font-size:11px;color:#8c8470;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stamp.stamp-in{animation:stampIn .45s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes stampIn{0%{transform:scale(2.6) rotate(var(--r));opacity:0}60%{opacity:1}100%{transform:scale(1) rotate(var(--r))}}
-.arr-stamp{width:150px;margin:0 auto 10px;padding:10px;background:#f3eedf;border-radius:16px;transform:rotate(-4deg);animation:stampIn .5s cubic-bezier(.3,1.6,.5,1) both;--r:-4deg}
+.arr-stamp{width:220px;margin:0 auto 10px;padding:4px 6px;background:#f3eedf;border-radius:16px;transform:rotate(-4deg);animation:stampIn .5s cubic-bezier(.3,1.6,.5,1) both;--r:-4deg}
 .arr-stamp svg{display:block;width:100%;height:auto}
 .stamps .empty{grid-column:1/-1;color:#8c8470;text-align:center;align-self:center}
 

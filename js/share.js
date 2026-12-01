@@ -88,8 +88,8 @@
     // 戳章
     const stamp = await SA.stampImage(f);
     if (stamp) {
-      x.save(); x.translate(X + W - 150, Y + H - 125); x.rotate(-0.18); x.globalAlpha = 0.92;
-      x.drawImage(stamp, -105, -105, 210, 210); x.restore();
+      x.save(); x.translate(X + W - 160, Y + H - 120); x.rotate(-0.18); x.globalAlpha = 0.92;
+      x.drawImage(stamp, -140, -108, 280, 215);   // 戳章是 260×200 x.restore();
     }
 
     // 底部
