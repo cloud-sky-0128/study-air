@@ -176,19 +176,14 @@ body.focus .countdown{font-size:clamp(72px,17vw,200px)}
 /* 護照戳章 */
 .passport{background:#1b2a4a;border-radius:16px;padding:20px;border:1px solid #2b3d66}
 .passport-head{display:flex;justify-content:space-between;align-items:center;color:#d9c27a;letter-spacing:2px;font-size:12px;margin-bottom:14px;gap:8px;flex-wrap:wrap}
-.stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px;background:#f3eedf;border-radius:10px;padding:20px;min-height:160px}
-.stamp{border:3px double currentColor;border-radius:12px;padding:10px 6px;text-align:center;opacity:.88;font-family:Consolas,"Microsoft JhengHei",monospace}
-.stamp.round{border-radius:50%;aspect-ratio:1;display:flex;flex-direction:column;justify-content:center}
-.stamp .s-code{font-size:22px;font-weight:800;letter-spacing:2px}
-.stamp .s-city{font-size:14px;font-weight:700}
-.stamp .s-date{font-size:11px;margin-top:3px}
-.stamp .s-h{font-size:12px;font-weight:700}
-.stamp .s-task{font-size:10px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stamp.roundtrip{color:#9a6a00;border:4px double #c08a00;background:radial-gradient(circle at 50% 40%,rgba(255,201,74,.18),transparent 70%);border-radius:16px}
-.stamp.roundtrip .s-rt{font-size:10px;letter-spacing:2px;font-weight:800}
-.stamp.roundtrip .s-code{font-size:17px;letter-spacing:0}
+.stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:14px;background:#f3eedf;border-radius:10px;padding:20px;min-height:160px}
+.stamp{transform:rotate(var(--r));opacity:.9;text-align:center}
+.stamp svg{display:block;width:100%;height:auto}
+.stamp .s-task{font-size:11px;color:#8c8470;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stamp.stamp-in{animation:stampIn .45s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes stampIn{0%{transform:scale(2.6) rotate(var(--r));opacity:0}60%{opacity:1}100%{transform:scale(1) rotate(var(--r))}}
+.arr-stamp{width:150px;margin:0 auto 10px;padding:10px;background:#f3eedf;border-radius:16px;transform:rotate(-4deg);animation:stampIn .5s cubic-bezier(.3,1.6,.5,1) both;--r:-4deg}
+.arr-stamp svg{display:block;width:100%;height:auto}
 .stamps .empty{grid-column:1/-1;color:#8c8470;text-align:center;align-self:center}
 
 /* ---------- 紀錄 ---------- */

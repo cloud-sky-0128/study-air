@@ -1,10 +1,10 @@
 /* 讀書航空 — 離線快取
    每次更新程式檔案時，把 VERSION 改一個新數字，手機上才會換成新版。 */
-const VERSION = 'v2.4.0';
+const VERSION = 'v2.5.0';
 const CACHE = 'study-air-' + VERSION;
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
-  './js/data.js', './js/worldmap.js', './js/store.js', './js/audio.js', './js/share.js', './js/app.js',
+  './js/data.js', './js/worldmap.js', './js/store.js', './js/audio.js', './js/stamps.js', './js/share.js', './js/app.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
 ];
 

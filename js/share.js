@@ -21,7 +21,7 @@
   }
 
   /* f: 完成的航班；extra: { totalH, count } */
-  SA.makeShareCard = function (f, extra = {}) {
+  SA.makeShareCard = async function (f, extra = {}) {
     const r = SA.ROUTE[f.code];
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
     const x = c.getContext('2d');
@@ -82,18 +82,15 @@
     if (f.task) {
       x.fillStyle = '#7a7462'; x.font = `600 22px ${FONT}`; x.fillText('這趟讀了', X + 50, Y + 710);
       x.fillStyle = '#1b1b1b'; x.font = `700 38px ${FONT}`;
-      wrap(x, f.task, X + 50, Y + 760, W - 100, 50, 2);
+      wrap(x, f.task, X + 50, Y + 760, W - 340, 50, 2);   // 右邊留給戳章
     }
 
-    // 印章
-    x.save(); x.translate(X + W - 170, Y + H - 130); x.rotate(-0.22);
-    x.strokeStyle = 'rgba(176,48,58,.85)'; x.fillStyle = 'rgba(176,48,58,.85)'; x.lineWidth = 6;
-    x.beginPath(); x.arc(0, 0, 105, 0, 7); x.stroke();
-    x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 92, 0, 7); x.stroke();
-    x.textAlign = 'center'; x.font = `800 28px ${MONO}`; x.fillText(f.ret ? 'ROUND TRIP' : 'ARRIVED', 0, -38);
-    x.font = `800 50px ${MONO}`; x.fillText(f.ret ? 'TPE' : r.code, 0, 18);
-    x.font = `700 24px ${FONT}`; x.fillText(f.ret ? `${r.city} 來回` : r.city, 0, 56);
-    x.restore();
+    // 戳章
+    const stamp = await SA.stampImage(f);
+    if (stamp) {
+      x.save(); x.translate(X + W - 150, Y + H - 125); x.rotate(-0.18); x.globalAlpha = 0.92;
+      x.drawImage(stamp, -105, -105, 210, 210); x.restore();
+    }
 
     // 底部
     x.textAlign = 'center'; x.fillStyle = '#e6ecf5'; x.font = `700 40px ${FONT}`;

@@ -223,7 +223,7 @@
   function showArrivalModal(f) {
     const L = leg(f), r = L.r, li = localInfo(L.dest, new Date());
     let rating = f.rating || 0;
-    showModal(`<div class="emoji">${f.ret ? '🏠' : '🛬'}</div>
+    showModal(`<div class="arr-stamp">${SA.stampSVG(f)}</div>
       <h3>${f.ret ? '歡迎回到台灣！' : `歡迎抵達 ${esc(r.city)}！`}</h3>
       <div class="local">${f.ret ? `🔁 完成 台北 ⇄ ${esc(r.city)} 來回・台灣時間 <b>${li.time}</b>`
                                   : `🕐 ${esc(r.city)}當地時間 <b>${li.time}</b>（${li.diffText}）`}</div>
@@ -554,7 +554,6 @@
   }
 
   /* ================= 護照 ================= */
-  const INK = ['#b0303a', '#1f4e9c', '#2d7a46', '#7a3d9c', '#a3611a', '#1a7f84'];
   function renderPassport() {
     const st = SA.stats(S), { tier, next } = SA.tierOf(st.miles);
     const pct = next ? ((st.miles - tier.miles) / (next.miles - tier.miles)) * 100 : 100;
@@ -584,18 +583,12 @@
     $('#stampInfo').textContent = S.flights.length ? `${S.flights.length} 個戳章` : '';
     if (!S.flights.length) { $('#stamps').innerHTML = '<div class="empty">還沒有任何戳章，完成第一趟飛行就能蓋章！</div>'; return; }
     $('#stamps').innerHTML = S.flights.map((f, i) => ({ f, i })).reverse().map(({ f, i }) => {
-      const r = SA.ROUTE[f.code]; if (!r) return '';
+      if (!SA.ROUTE[f.code]) return '';
       const hash = [...f.code].reduce((s, ch) => s + ch.charCodeAt(0), 0);
-      const rot = ((i * 37 + hash) % 17) - 8;
+      const rot = ((i * 37 + hash) % 13) - 6;
       const anim = f.id === stampAnimId ? 'stamp-in' : '';
-      if (f.ret) return `<div class="stamp roundtrip ${anim}" style="--r:${rot}deg;transform:rotate(${rot}deg)">
-        <div class="s-rt">ROUND TRIP</div><div class="s-code">TPE⇄${f.code}</div><div class="s-city">${esc(r.city)} 來回</div>
-        <div class="s-h">${SA.hText(f.h * 2)}</div><div class="s-date">${fmtDate(f.completedAt)}</div>
-        ${f.task ? `<div class="s-task">${esc(f.task)}</div>` : ''}</div>`;
-      return `<div class="stamp ${hash % 2 ? 'round' : ''} ${anim}" style="color:${INK[hash % INK.length]};--r:${rot}deg;transform:rotate(${rot}deg)">
-        <div class="s-code">${f.code}</div><div class="s-city">${esc(r.city)}</div>
-        <div class="s-h">${SA.hText(f.h)}</div><div class="s-date">${fmtDate(f.completedAt)}</div>
-        ${f.task ? `<div class="s-task">${esc(f.task)}</div>` : ''}</div>`;
+      return `<div class="stamp ${anim}" style="--r:${rot}deg" title="${esc(SA.stampName(f.code))}・${SA.hText(f.h)}">
+        ${SA.stampSVG(f)}${f.task ? `<div class="s-task">${esc(f.task)}</div>` : ''}</div>`;
     }).join('');
     stampAnimId = null;
   }
