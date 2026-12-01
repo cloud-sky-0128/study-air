@@ -18,7 +18,6 @@
   const fmtClock = t => { const d = new Date(t); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
   const fmtDate = t => { const d = new Date(t); return `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`; };
   const hrs = ms => { const v = ms / 3600000; return v >= 10 ? Math.round(v) : Math.round(v * 10) / 10; };
-  const isToday = t => SA.dateKey(t) === SA.dateKey(Date.now());
 
   let S = SA.load();
   let view = 'fly';
@@ -33,6 +32,7 @@
   const LOCK = 'studyair.tab';
   const GAP_MS = 5 * 60000;
   const PAUSE_REMIND_MS = 15 * 60000;
+  const LAST_STRETCH_MS = 10 * 60000;   // 快抵達的最後 10 分鐘不再問要不要休息
 
   function persist() { if (!active) return; if (S.current) S.current.lastSeen = Date.now(); SA.save(S); lastPersist = Date.now(); }
 
@@ -78,7 +78,7 @@
 
   /* ================= 計時引擎 ================= */
   const C = () => S.current;
-  const studied = (c = C(), now = Date.now()) => c.studiedMs + (c.state === 'running' ? now - c.runStart : 0);
+  const studied = (c = C(), now = Date.now()) => c.studiedMs + (c.state === 'running' ? Math.max(0, now - c.runStart) : 0);
   function commit(now = Date.now()) {
     const c = C();
     if (c && c.state === 'running' && now > c.runStart) {
@@ -89,6 +89,9 @@
   function tick() {
     if (!active) return;
     const now = Date.now(), c = C();
+    // 裝置時間被往回調（起飛時間跑到未來）：從現在重新起算，不讓進度變負的
+    if (c && c.state === 'running' && now < c.runStart) { c.runStart = now; persist(); }
+    if (c && c.pausedAt > now) c.pausedAt = now;
     if (c && c.state === 'running') {
       const doneAt = c.runStart + (c.durationMs - c.studiedMs);
       const since = Math.max(lastTick, c.runStart);
@@ -97,7 +100,7 @@
         else { commit(since); c.state = 'paused'; c.gap = { from: since, to: now }; persist(); syncAmbience(); showGapModal(); }
       } else if (now >= doneAt) {
         finishAt(doneAt);
-      } else if (S.settings.serviceEvery > 0 && !c.servicePrompt &&
+      } else if (S.settings.serviceEvery > 0 && !c.servicePrompt && doneAt - now > LAST_STRETCH_MS &&
                  studied(c, now) - c.serviceAnchor >= S.settings.serviceEvery * 60000) {
         c.servicePrompt = true; persist();
         if (S.settings.chime) SA.audio.soft();
@@ -116,7 +119,7 @@
       notify('☕ 休息時間到了', '準備好就回座位，繼續飛行吧', true);
     }
     lastTick = now;
-    if (now - lastPersist > 5000) persist();
+    if (c && now - lastPersist > 5000) persist();   // 飛行中每 5 秒存一次（離開偵測用）
     renderLive();
   }
 
@@ -133,21 +136,27 @@
   }
   function pause() {
     const c = C(); if (!c || c.state !== 'running') return;
-    commit(); c.state = 'paused'; c.servicePrompt = false; c.pausedAt = Date.now(); c.pauseReminded = false;
+    commit(); c.state = 'paused'; c.pausedAt = Date.now(); c.pauseReminded = false;
     persist(); syncAmbience(); renderFly();
   }
+  /* 暫停（或離開）超過一次休息的長度，就當作已經休息過，機上服務重新計算 */
+  const restMs = () => S.settings.breakMin * 60000;
+  function resetService(c) { c.serviceAnchor = c.studiedMs; c.servicePrompt = false; }
   function resume() {
     const c = C(); if (!c) return;
     const now = Date.now();
-    if (c.state === 'break' || c.state === 'overnight') c.serviceAnchor = c.studiedMs;
+    if (c.state === 'break' || c.state === 'overnight') resetService(c);
+    if (c.state === 'paused' && c.pausedAt && now - c.pausedAt >= restMs()) {
+      resetService(c); toast('☕ 暫停夠久了，當作休息過，機上服務重新計算');
+    }
     if (c.state === 'overnight') { c.segment++; toast(`🛫 第 ${c.segment} 段航程起飛`); }
-    c.state = 'running'; c.runStart = now; c.gap = null; c.servicePrompt = false; c.pausedAt = 0;
+    c.state = 'running'; c.runStart = now; c.gap = null; c.pausedAt = 0;
     lastTick = now; persist(); syncAmbience(); renderFly();
   }
   function takeBreak() {
     const c = C(); if (!c) return;
     commit(); const now = Date.now();
-    c.state = 'break'; c.servicePrompt = false; c.breakStartedAt = now;
+    c.state = 'break'; c.servicePrompt = false;
     c.breakEndAt = now + S.settings.breakMin * 60000; c.breakDoneNotified = false;
     persist(); syncAmbience(); renderFly();
   }
@@ -206,7 +215,7 @@
       const add = Math.min(c.durationMs - c.studiedMs, g.to - g.from);
       SA.addStudy(S, g.from, g.from + add); c.studiedMs += add;
       if (c.studiedMs >= c.durationMs) { arrive(g.from + add); return; }
-    }
+    } else if (g.to - g.from >= restMs()) resetService(c);
     resume();
   }
 
@@ -444,7 +453,7 @@
     const p = S.prefs;
     $$('#timeChips .chip').forEach(b => {
       const c = SA.TIME_CHIPS.find(x => x.id === b.dataset.id);
-      b.classList.toggle('on', String(c.min ?? '') === String(p.min) && String(c.max ?? '') === String(p.max) && !p.regions.length);
+      b.classList.toggle('on', String(c.min ?? '') === String(p.min) && String(c.max ?? '') === String(p.max));
     });
     $('#minH').value = p.min; $('#maxH').value = p.max;
     $$('#regionChips .chip').forEach(b => b.classList.toggle('on', p.regions.includes(b.dataset.r)));
@@ -513,7 +522,7 @@
     const now = Date.now(), st = studied(c, now), rem = c.durationMs - st, prog = Math.min(1, st / c.durationMs);
     const long = c.h >= SA.OVERNIGHT_MIN_H;
     const label = {
-      running: '✈ 飛行中', paused: c.pausedAt ? `⏸ 暫停中・已暫停 ${Math.floor((now - c.pausedAt) / 60000)} 分鐘` : '⏸ 暫停中',
+      running: '✈ 飛行中', paused: c.pausedAt ? `⏸ 暫停中・已暫停 ${Math.floor((now - c.pausedAt) / 60000)} 分鐘${now - c.pausedAt >= restMs() ? '（算休息過了）' : ''}` : '⏸ 暫停中',
       break: c.breakDoneNotified ? '☕ 休息時間到了，準備好就繼續飛行' : '☕ 機上服務中・休息時間不算讀書',
       overnight: `🌙 過夜中・第 ${c.segment} 段已完成`,
     }[c.state];
@@ -532,6 +541,9 @@
     $('#barFill').style.width = (prog * 100).toFixed(2) + '%';
     const meta = [`已讀 <b>${fmtMs(st)}</b>`, `進度 <b>${(prog * 100).toFixed(1)}%</b>`];
     if (c.state === 'running') meta.push(`預計抵達 <b>${fmtClock(now + rem)}</b>`);
+    const svcLeft = S.settings.serviceEvery * 60000 - (st - c.serviceAnchor);
+    if (c.state === 'running' && S.settings.serviceEvery > 0 && !c.servicePrompt && svcLeft < rem - LAST_STRETCH_MS)
+      meta.push(`下次休息提醒 <b>${fmtClock(now + svcLeft)}</b>`);
     if (long) meta.push(`第 ${c.segment} 段・已完成 <b>${hrs(st)} / ${c.h}</b> 小時`);
     const html = meta.map(m => `<span>${m}</span>`).join('');
     if ($('#fMeta').innerHTML !== html) $('#fMeta').innerHTML = html;
@@ -796,5 +808,4 @@
   }
   setInterval(tick, 250);
   setInterval(heartbeat, 2000);
-  SA._debug = { get S() { return S; }, set S(v) { S = v; }, tick, persist, renderAll };
 })();

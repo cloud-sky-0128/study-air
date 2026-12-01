@@ -64,7 +64,7 @@
       durationMs: route.h * 3600000, studiedMs: 0,
       state: 'running', runStart: now, startedAt: now, lastSeen: now,
       segment: 1, serviceAnchor: 0, servicePrompt: false,
-      breakStartedAt: 0, breakEndAt: 0, breakDoneNotified: false, gap: null,
+      breakEndAt: 0, breakDoneNotified: false, gap: null,
     };
   }
   SA.newFlight = newFlight;
@@ -79,7 +79,6 @@
     return s;
   };
   SA.save = function (s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
-  SA.STORE_KEY = KEY;
 
   /* 把一段讀書時間（from~to）記到每一天（跨午夜會拆開） */
   SA.addStudy = function (s, from, to) {
