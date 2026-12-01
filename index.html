@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="description" content="抽一班從台灣起飛的航班，用飛行時間決定專注讀書多久。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="讀書航空">
+<title>讀書航空 ✈</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">✈ 讀書航空<span>STUDY AIR</span></div>
+  <nav id="nav">
+    <button data-view="fly"><span class="ico">✈</span><span>航班</span><i class="dot" id="navDot" hidden></i></button>
+    <button data-view="passport"><span class="ico">📘</span><span>護照</span></button>
+    <button data-view="records"><span class="ico">📊</span><span>紀錄</span></button>
+    <button data-view="settings"><span class="ico">⚙️</span><span>設定</span></button>
+  </nav>
+</header>
+
+<main>
+  <!-- ========== 航班 ========== -->
+  <section id="view-fly">
+    <div class="banner" id="backupBanner" hidden>
+      <span>💾 好一陣子沒備份了，建議匯出一份紀錄，以免資料不見。</span>
+      <span class="banner-btns"><button class="btn sm primary" id="bkNow">立即匯出</button><button class="btn sm ghost" id="bkLater">稍後</button></span>
+    </div>
+
+    <div id="boardArea" class="panel">
+      <div class="q">你現在有多少時間？<span class="muted small" style="font-weight:400"> 抽到的航班不會超過</span></div>
+      <div class="chips" id="timeChips"></div>
+      <details class="adv" id="adv">
+        <summary>進階篩選</summary>
+        <div class="adv-row">飛行時間 <select id="minH"></select> 到 <select id="maxH"></select> 小時</div>
+        <div class="adv-row"><span class="muted">地區（不選 = 全部）</span><div class="chips small" id="regionChips"></div></div>
+        <label class="check-row"><input type="checkbox" id="preferNew"> 優先抽還沒去過的地方</label>
+      </details>
+      <div class="count" id="matchCount"></div>
+
+      <div class="board">
+        <div class="board-head"><div>航班 FLIGHT</div><div>目的地 DESTINATION</div><div>代碼</div><div>飛行時間</div><div>狀態</div></div>
+        <div class="board-row">
+          <div class="cells f-no"><span class="prefix">SA</span><span class="cells" id="f-no"></span></div>
+          <div class="cells wide f-city" id="f-city"></div>
+          <div class="cells f-code" id="f-code"></div>
+          <div class="cells f-time" id="f-time"></div>
+          <div class="status f-status" id="f-status">—</div>
+        </div>
+      </div>
+
+      <div class="actions"><button class="btn primary big" id="btnDraw">🎰 抽航班</button></div>
+      <div class="hint" id="boardHint"></div>
+
+      <div class="pass" id="pass">
+        <div class="pass-main">
+          <div class="pass-top">BOARDING PASS · 登機證</div>
+          <div class="route">
+            <div><div class="iata">TPE</div><div class="city">台北桃園</div></div>
+            <div class="plane">✈</div>
+            <div><div class="iata" id="pCode">---</div><div class="city" id="pCity">---</div></div>
+          </div>
+          <div class="pass-fields">
+            <div><small>專注時間 STUDY TIME</small><div class="big" id="pTime">-</div></div>
+            <div><small>預計抵達 ARRIVAL</small><div class="big" id="pEta">-</div></div>
+          </div>
+          <div class="pass-note" id="pNote"></div>
+        </div>
+        <div class="pass-stub">
+          <small>FLIGHT</small><div class="big" id="pNo">SA---</div>
+          <small>國家/地區</small><div id="pCountry">-</div>
+          <small>里程</small><div id="pMiles">-</div>
+        </div>
+      </div>
+      <div class="task-row" id="taskRow" hidden>
+        <input id="taskInput" list="taskList" maxlength="60" placeholder="📖 這趟要讀什麼？（可不填）例如：微積分第 3 章">
+        <datalist id="taskList"></datalist>
+      </div>
+      <div class="actions" id="passActions" hidden>
+        <button class="btn go big" id="btnTakeoff">🛫 起飛，開始讀書</button>
+        <button class="btn ghost" id="btnRedraw">重抽</button>
+      </div>
+    </div>
+
+    <div id="flightArea" hidden></div>
+  </section>
+
+  <!-- ========== 護照 ========== -->
+  <section id="view-passport">
+    <div class="member" id="memberCard"></div>
+    <div class="panel">
+      <div class="panel-head"><h2>航線地圖</h2><span class="seg" id="mapSeg"><button data-v="asia">亞洲</button><button data-v="world">全世界</button></span></div>
+      <p class="muted small" id="mapInfo" style="margin:-4px 0 10px"></p>
+      <div class="map-wrap" id="mapWrap"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>成就</h2><span class="muted" id="achInfo"></span></div>
+      <div class="ach-grid" id="achGrid"></div>
+    </div>
+    <div class="passport">
+      <div class="passport-head"><span>REPUBLIC OF STUDY · 讀書護照</span><span id="stampInfo"></span></div>
+      <div class="stamps" id="stamps"></div>
+    </div>
+  </section>
+
+  <!-- ========== 紀錄 ========== -->
+  <section id="view-records">
+    <div class="stats" id="stats"></div>
+    <div class="panel">
+      <div class="panel-head"><h2>讀書熱度圖</h2><span class="muted">過去一年</span></div>
+      <div class="heat-wrap" id="heatWrap"></div>
+      <div class="heat-legend"><span class="muted" style="margin-right:auto">點一下格子看那天的紀錄</span>少 <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> 多</div>
+      <div class="heat-detail" id="heatDetail" hidden></div>
+    </div>
+    <div class="panel">
+      <details id="manualBox">
+        <summary>📝 手動補登（忘記計時的時候用，只算時數，不蓋章、不給里程）</summary>
+        <div class="manual-form">
+          <label>日期<input type="date" id="mDate"></label>
+          <label>時間<span class="inline"><select id="mH"></select> 小時 <select id="mM"></select> 分</span></label>
+          <label class="grow">讀了什麼<input id="mTask" list="taskList" maxlength="60" placeholder="可不填"></label>
+          <button class="btn primary" id="mAdd">補登</button>
+        </div>
+      </details>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>飛行紀錄</h2><span class="muted" id="logInfo"></span></div>
+      <div id="logList"></div>
+    </div>
+  </section>
+
+  <!-- ========== 設定 ========== -->
+  <section id="view-settings">
+    <div class="panel settings">
+      <h2>☕ 機上服務（休息）</h2>
+      <div class="set-row"><span>每讀多久問一次要不要休息</span>
+        <select id="setService"><option value="0">不提醒</option><option value="25">25 分鐘</option><option value="45">45 分鐘</option><option value="50">50 分鐘</option><option value="60">60 分鐘</option><option value="90">90 分鐘</option></select></div>
+      <div class="set-row"><span>休息多久</span>
+        <select id="setBreak"><option value="5">5 分鐘</option><option value="10">10 分鐘</option><option value="15">15 分鐘</option></select></div>
+      <p class="muted small">休息時間不算讀書時間。休息時間到了會響一聲，等你按「繼續」才會恢復倒數。</p>
+    </div>
+    <div class="panel settings">
+      <h2>🔊 機艙氛圍</h2>
+      <label class="set-row"><span>引擎白噪音（飛行中播放）</span><input type="checkbox" id="setNoise"></label>
+      <div class="set-row"><span>白噪音音量</span><input type="range" id="setVol" min="0.05" max="1" step="0.05"></div>
+      <label class="set-row"><span>起飛／降落機長廣播</span><input type="checkbox" id="setAnnounce"></label>
+      <label class="set-row"><span>提示音</span><input type="checkbox" id="setChime"></label>
+    </div>
+    <div class="panel settings">
+      <h2>📱 系統</h2>
+      <label class="set-row"><span>抵達與休息時跳出系統通知</span><input type="checkbox" id="setNotify"></label>
+      <label class="set-row"><span>飛行中保持螢幕不關閉</span><input type="checkbox" id="setWake"></label>
+    </div>
+    <div class="panel settings">
+      <h2>📲 安裝到手機</h2>
+      <div id="installBox"></div>
+    </div>
+    <div class="panel settings">
+      <h2>💾 資料</h2>
+      <p class="muted small">紀錄存在這個瀏覽器裡。清除瀏覽器資料或換瀏覽器會不見，建議定期匯出備份。</p>
+      <div class="actions left">
+        <button class="btn primary" id="btnExport">匯出備份</button>
+        <button class="btn ghost" id="btnImport">匯入備份</button>
+        <input type="file" id="fileImport" accept=".json,application/json" hidden>
+        <button class="btn danger" id="btnClearAll">清除所有紀錄</button>
+      </div>
+      <p class="muted small" id="lastExport"></p>
+    </div>
+    <p class="muted small center">航線與飛行時間為大約值，僅供娛樂參考。讀書航空 v2</p>
+  </section>
+</main>
+
+<button class="focus-exit" id="focusExit">✕ 離開專注模式</button>
+<div class="toasts" id="toasts"></div>
+<div class="modal" id="modal"><div class="modal-box" id="modalBox"></div></div>
+<div class="modal" id="shareModal"><div class="modal-box share-box" id="shareBox"></div></div>
+<div class="tablock" id="tabLock" hidden>
+  <div class="modal-box">
+    <div class="emoji">🪟</div>
+    <h3>讀書航空已在其他分頁開啟</h3>
+    <p>為了避免計時重複或互相覆蓋，同一時間只能在一個分頁使用。</p>
+    <div class="actions"><button class="btn primary" id="btnClaim">改在這個分頁使用</button></div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/worldmap.js"></script>
+<script src="js/store.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/share.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
