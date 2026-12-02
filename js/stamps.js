@@ -1,7 +1,9 @@
 /* ============================================================
    讀書航空 — 目的地戳章
-   復古郵戳風格：外圈環形英文城市名與日期、中間地標插畫、
-   下方中文城市名，旁邊有波浪銷印線與斑駁墨跡。插畫只用 currentColor（墨色），
+   復古郵戳風格，有 10 種樣式（圓形郵戳、點點雙圈、齒輪邊、
+   橢圓、長方形、齒孔郵票、三角形、實心印章、航空郵件、緞帶）。
+   插畫用 class：o 線條、f 實心墨、t 淡墨、p 紙色（挖空），
+   顏色來自 CSS 變數 --fg / --bg，所以實心印章可以反白。插畫只用 currentColor（墨色），
    所以換顏色只要改 color。
    插畫區域大約在 x 42–158、y 56–138。
    ============================================================ */
@@ -9,17 +11,17 @@
   const SA = (window.SA = window.SA || {});
   const PAPER = '#f3eedf';
 
-  /* 地區：墨色 + 外框形狀 */
+  /* 地區墨色 */
   const REGION_STYLE = {
-    '日本': { ink: '#b8323b', frame: 'plain' },
-    '韓國': { ink: '#5b4a9b', frame: 'plain' },
-    '港澳': { ink: '#c2571b', frame: 'plain' },
-    '中國': { ink: '#8f2f4d', frame: 'plain' },
-    '東南亞': { ink: '#16775f', frame: 'scallop' },
-    '南亞中東': { ink: '#a3611a', frame: 'dots' },
-    '歐洲': { ink: '#283f8c', frame: 'dots' },
-    '北美': { ink: '#2f4f6f', frame: 'dots' },
-    '大洋洲': { ink: '#1d7fa8', frame: 'scallop' },
+    '日本': { ink: '#b8323b' },
+    '韓國': { ink: '#5b4a9b' },
+    '港澳': { ink: '#c2571b' },
+    '中國': { ink: '#8f2f4d' },
+    '東南亞': { ink: '#16775f' },
+    '南亞中東': { ink: '#a3611a' },
+    '歐洲': { ink: '#283f8c' },
+    '北美': { ink: '#2f4f6f' },
+    '大洋洲': { ink: '#1d7fa8' },
   };
 
   /* 戳章上的英文名（緞帶）與較短的中文名 */
@@ -104,7 +106,7 @@
     ${waves(122)}${waves(130, 52, 148)}
     <path class="f" d="M68 118 Q100 126 134 118 L127 128 H76 Z"/>
     <path class="f" d="M84 117 V78 Q97 88 98 117 Z"/><path class="f" d="M101 117 V68 Q118 80 118 117 Z"/>
-    <path class="p" d="M85 86 Q92 89 95 92 M85 96 Q92 99 96 102 M85 106 Q92 108 97 110 M102 78 Q110 82 114 86 M102 90 Q110 94 116 98 M102 102 Q110 105 117 108" style="stroke:${PAPER};stroke-width:1.3;fill:none"/>`;
+    <path class="p" d="M85 86 Q92 89 95 92 M85 96 Q92 99 96 102 M85 106 Q92 108 97 110 M102 78 Q110 82 114 86 M102 90 Q110 94 116 98 M102 102 Q110 105 117 108" style="stroke:var(--bg);stroke-width:1.3;fill:none"/>`;
 
   /* 曼谷：鄭王廟 */
   const prang = (x, top, base, w) => {
@@ -257,77 +259,183 @@
     return ART[key] || REGION_ART[r && r.region] || REGION_ART['日本'];
   };
 
-  /* ---------- 復古郵戳外框 ----------
-     座標：郵戳圓心 (130,100)，外圈 r92、內圈 r66；兩圈之間是環形文字。
-     viewBox 260 寬，左右留空間給郵戳的波浪銷印線。 */
+  /* ---------- 戳章樣式 ----------
+     所有戳章都是 260×200，中心 (130,100)。
+     每個城市固定一種樣式（同一個城市每次蓋出來都一樣），整本護照看起來多樣。 */
   const CX = 130, CY = 100;
   const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-  const ring = {
-    plain: `<circle cx="${CX}" cy="${CY}" r="92" class="o" style="stroke-width:4.2"/>`,
-    dots: `<circle cx="${CX}" cy="${CY}" r="92" class="o" style="stroke-width:3"/><circle cx="${CX}" cy="${CY}" r="86.5" class="o" style="stroke-width:2;stroke-dasharray:0 6.2"/>`,
-    scallop: (() => {
-      let d = '';
-      for (let i = 0; i <= 36; i++) {
-        const a = i / 36 * Math.PI * 2, rr = i % 2 ? 88 : 95;
-        d += `${i ? 'L' : 'M'}${(CX + Math.cos(a) * rr).toFixed(1)} ${(CY + Math.sin(a) * rr).toFixed(1)} `;
-      }
-      return `<path d="${d}Z" class="o" style="stroke-width:2.6"/>`;
-    })(),
-  };
-  const star = (x, y, r = 4.5) => {
-    let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; d += `${i ? 'L' : 'M'}${(x + Math.cos(a) * rr).toFixed(1)} ${(y + Math.sin(a) * rr).toFixed(1)}`; }
-    return `<path class="f" d="${d}Z"/>`;
-  };
-  /* 波浪銷印線：從郵戳邊緣延伸出去 */
-  const cancel = side => {
-    const x0 = side > 0 ? 196 : 4, x1 = side > 0 ? 256 : 64;
-    return [62, 78, 94, 110, 126, 142].map((y, i) => {
-      let d = `M${x0} ${y}`; for (let x = x0; x < x1; x += 15) d += ` q3.75 ${i % 2 ? 5 : -5} 7.5 0 t7.5 0`;
-      return `<path class="o" style="stroke-width:1.8" d="${d}"/>`;
-    }).join('');
-  };
-
-  const STYLE = `.o{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}.o.thin,.thin{stroke-width:1.2}.art .o{stroke-width:2.8}.art .o.thin,.art .thin{stroke-width:1.6}.f{fill:currentColor}.t{fill:currentColor;fill-opacity:.14}.p{fill:${PAPER}}`;
-  const FONT = `'Microsoft JhengHei','PingFang TC','Noto Sans TC',sans-serif`;
   const TYPE = `'Courier New',Courier,'Nimbus Mono PS',monospace`;
+  const FONT = `'Microsoft JhengHei','PingFang TC','Noto Sans TC',sans-serif`;
   const pad2 = n => String(n).padStart(2, '0');
   const hashOf = s => [...String(s)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  const n1 = v => +v.toFixed(1);
 
-  /* f：完成的航班。回傳完整的 <svg> 字串（網頁和分享卡片都用這個） */
-  SA.stampSVG = function (f) {
+  /* 文字小工具：打字機英文、中文、沿路徑的英文 */
+  const fit = (text, avail, max, ls) => Math.max(8, Math.min(max, (avail / text.length - ls) / 0.6));
+  const ty = (text, x, y, size, fill, anchor = 'middle', ls = 1.5) =>
+    `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" font-family="${TYPE}" font-weight="700" font-size="${n1(size)}" letter-spacing="${ls}">${text}</text>`;
+  const zh = (text, x, y, size, fill, anchor = 'middle') =>
+    `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" font-family="${FONT}" font-weight="900" font-size="${size}" letter-spacing="3">${text}</text>`;
+  const onPath = (id, text, size, fill, ls = 2) =>
+    `<text fill="${fill}" font-family="${TYPE}" font-weight="700" font-size="${n1(size)}" letter-spacing="${ls}"><textPath href="#${id}" startOffset="50%" text-anchor="middle">${text}</textPath></text>`;
+  const arc = (id, rx, ry, top) =>
+    `<path id="${id}" d="M${CX - rx} ${CY} A${rx} ${ry} 0 0 ${top ? 1 : 0} ${CX + rx} ${CY}"/>`;
+  const star = (x, y, r = 4.5) => {
+    let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; d += `${i ? 'L' : 'M'}${n1(x + Math.cos(a) * rr)} ${n1(y + Math.sin(a) * rr)}`; }
+    return `<path class="f" d="${d}Z"/>`;
+  };
+  const zigzag = (n, r1, r2, cls, style = '') => {
+    let d = '';
+    for (let i = 0; i <= n * 2; i++) { const a = i / (n * 2) * Math.PI * 2, rr = i % 2 ? r2 : r1; d += `${i ? 'L' : 'M'}${n1(CX + Math.cos(a) * rr)} ${n1(CY + Math.sin(a) * rr)} `; }
+    return `<path d="${d}Z" class="${cls}" style="${style}"/>`;
+  };
+  /* 波浪銷印線 */
+  const cancel = (side, x0 = side > 0 ? 196 : 4, len = 60, ys = [62, 78, 94, 110, 126, 142]) => ys.map((y, i) => {
+    const s = side > 0 ? x0 : x0; let d = `M${s} ${y}`;
+    for (let x = 0; x < len; x += 15) d += ` q3.75 ${i % 2 ? 5 : -5} 7.5 0 t7.5 0`;
+    return `<path class="o" style="stroke-width:1.8" d="${d}"/>`;
+  }).join('');
+
+  /* c = { en, name, date, code, ink, art(cx,cy,scale), h } */
+  const T = {
+    /* 1. 經典圓形郵戳＋波浪銷印 */
+    postmark: c => `<defs>${arc('sa-pm-t', 73, 73, 1)}${arc('sa-pm-b', 85, 85, 0)}</defs>
+      ${cancel(c.h % 2 ? 1 : -1)}
+      <circle cx="${CX}" cy="${CY}" r="92" class="o" style="stroke-width:4.2"/>
+      <circle cx="${CX}" cy="${CY}" r="66" class="o" style="stroke-width:2.4"/>
+      ${onPath('sa-pm-t', c.en, fit(c.en, 175, 18, 2.5), c.ink, 2.5)}${onPath('sa-pm-b', `${c.code} · ${c.date}`, 12, c.ink, 1)}
+      ${star(CX - 79, CY)}${star(CX + 79, CY)}
+      ${c.art(CX, 90, 0.78)}
+      <path class="o" style="stroke-width:1.6" d="M${CX - 36} 129 H${CX + 36}"/>${zh(c.name, CX, 149, c.nameSize, c.ink)}`,
+
+    /* 2. 點點雙圈，沒有波浪 */
+    dots: c => `<defs>${arc('sa-dt-t', 72, 72, 1)}${arc('sa-dt-b', 84, 84, 0)}</defs>
+      <circle cx="${CX}" cy="${CY}" r="93" class="o" style="stroke-width:2.6"/>
+      <circle cx="${CX}" cy="${CY}" r="88" class="o" style="stroke-width:2.2;stroke-dasharray:0 6.4"/>
+      <circle cx="${CX}" cy="${CY}" r="65" class="o" style="stroke-width:2"/>
+      <circle cx="${CX}" cy="${CY}" r="61" class="o thin"/>
+      ${onPath('sa-dt-t', c.en, fit(c.en, 170, 17, 3), c.ink, 3)}${onPath('sa-dt-b', c.date, 12.5, c.ink, 2)}
+      <circle class="f" cx="${CX - 78}" cy="${CY}" r="3"/><circle class="f" cx="${CX + 78}" cy="${CY}" r="3"/>
+      ${c.art(CX, 92, 0.72)}${zh(c.name, CX, 146, c.nameSize - 1, c.ink)}`,
+
+    /* 3. 齒輪邊徽章 */
+    scallop: c => `<defs>${arc('sa-sc-t', 70, 70, 1)}${arc('sa-sc-b', 82, 82, 0)}</defs>
+      ${zigzag(20, 96, 88, 'o', 'stroke-width:2.6')}
+      <circle cx="${CX}" cy="${CY}" r="64" class="o" style="stroke-width:2.2;stroke-dasharray:5 3"/>
+      ${onPath('sa-sc-t', c.en, fit(c.en, 165, 16.5, 2), c.ink, 2)}${onPath('sa-sc-b', `★ ${c.date} ★`, 11.5, c.ink, 1)}
+      ${c.art(CX, 92, 0.72)}${zh(c.name, CX, 146, c.nameSize - 1, c.ink)}`,
+
+    /* 4. 橫向橢圓（像羅馬競技場那款） */
+    oval: c => `<defs>${arc('sa-ov-t', 110, 76, 1)}${arc('sa-ov-b', 114, 87, 0)}</defs>
+      <ellipse cx="${CX}" cy="${CY}" rx="123" ry="93" class="o" style="stroke-width:3.6"/>
+      <ellipse cx="${CX}" cy="${CY}" rx="101" ry="70" class="o" style="stroke-width:2"/>
+      ${onPath('sa-ov-t', c.en, fit(c.en, 190, 18, 3), c.ink, 3)}${onPath('sa-ov-b', `${c.code} · ${c.date}`, 11.5, c.ink, 1.5)}
+      ${star(CX - 112, CY, 4)}${star(CX + 112, CY, 4)}
+      ${c.art(CX, 88, 0.82)}
+      <path class="o thin" d="M${CX - 40} 133 H${CX + 40}"/>${zh(c.name, CX, 153, c.nameSize - 1, c.ink)}`,
+
+    /* 5. 直式長方形，虛線內框、四角叉叉（像希臘神殿那款） */
+    rect: c => `
+      <rect x="40" y="8" width="180" height="184" rx="3" class="o" style="stroke-width:3.4"/>
+      <rect x="50" y="18" width="160" height="164" class="o thin" style="stroke-dasharray:6 4"/>
+      ${[[58, 26], [202, 26], [58, 174], [202, 174]].map(([x, y]) => `<path class="o thin" d="M${x - 4} ${y - 4} L${x + 4} ${y + 4} M${x + 4} ${y - 4} L${x - 4} ${y + 4}"/>`).join('')}
+      ${ty(c.en, CX, 45, fit(c.en, 118, 17, 2), c.ink, 'middle', 2)}
+      <path class="o thin" d="M64 53 H196"/>
+      ${c.art(CX, 98, 0.86)}
+      <path class="o thin" d="M64 141 H196"/>
+      ${zh(c.name, CX, 161, c.nameSize - 1, c.ink)}${ty(c.date, CX, 176, 10.5, c.ink, 'middle', 1)}`,
+
+    /* 6. 齒孔郵票，角落壓一個小郵戳 */
+    postage: c => {
+      let holes = '';
+      for (let x = 54; x <= 206; x += 9.5) holes += `<circle class="p" cx="${n1(x)}" cy="6" r="3.3"/><circle class="p" cx="${n1(x)}" cy="194" r="3.3"/>`;
+      for (let y = 10; y <= 190; y += 9.5) holes += `<circle class="p" cx="50" cy="${n1(y)}" r="3.3"/><circle class="p" cx="210" cy="${n1(y)}" r="3.3"/>`;
+      return `<rect x="50" y="6" width="160" height="188" class="f" style="fill-opacity:.1"/>
+        <rect x="50" y="6" width="160" height="188" class="o" style="stroke-width:1.4"/>${holes}
+        <rect x="62" y="18" width="136" height="140" class="o" style="stroke-width:2"/>
+        ${ty(c.code, 68, 34, 13, c.ink, 'start', 1)}
+        ${c.art(CX, 96, 0.9)}
+        ${zh(c.name, 64, 180, c.nameSize - 2, c.ink, 'start')}${ty(c.en, 196, 179, fit(c.en, 72, 11, 0.5), c.ink, 'end', 0.5)}
+        <g style="opacity:.85">
+          <circle cx="190" cy="40" r="27" class="o" style="stroke-width:1.6"/><circle cx="190" cy="40" r="21" class="o thin"/>
+          ${ty(c.date.slice(0, 6), 190, 38, 8.5, c.ink, 'middle', 0.5)}${ty(c.date.slice(7), 190, 48, 8.5, c.ink, 'middle', 0.5)}
+          ${cancel(1, 214, 38, [30, 40, 50])}
+        </g>`;
+    },
+
+    /* 7. 三角形，文字沿著兩邊（適合高高的地標） */
+    triangle: c => `<defs><path id="sa-tr-l" d="M51.7 175 L130 36.5"/><path id="sa-tr-r" d="M130 36.5 L208.3 175"/></defs>
+      <path class="o" style="stroke-width:3.6" d="M130 6 L234 190 L26 190 Z"/>
+      <path class="o" style="stroke-width:2" d="M130 46.7 L199.7 170 L60.3 170 Z"/>
+      ${onPath('sa-tr-l', c.en, fit(c.en, 120, 15, 2), c.ink, 2)}${onPath('sa-tr-r', c.date, 11.5, c.ink, 1.5)}
+      ${ty(`${c.code} · STUDY AIR`, CX, 186, 9.5, c.ink, 'middle', 1.5)}
+      ${c.art(CX, 114, 0.74)}${zh(c.name, CX, 163, c.nameSize - 3, c.ink)}`,
+
+    /* 8. 實心印章：墨色底、紙色圖案（反白） */
+    seal: c => `<defs>${arc('sa-se-t', 67, 67, 1)}${arc('sa-se-b', 77, 77, 0)}</defs>
+      ${zigzag(16, 95, 89, 'f')}
+      <circle cx="${CX}" cy="${CY}" r="82" style="fill:none;stroke:var(--bg);stroke-width:1.6"/>
+      <circle cx="${CX}" cy="${CY}" r="61" style="fill:none;stroke:var(--bg);stroke-width:2.2"/>
+      ${onPath('sa-se-t', c.en, fit(c.en, 150, 15, 2), 'var(--bg)', 2)}${onPath('sa-se-b', c.date, 11, 'var(--bg)', 1.5)}
+      <g style="--fg:var(--paper);--bg:${c.ink}">${c.art(CX, 86, 0.8)}</g>
+      <path style="fill:none;stroke:var(--paper);stroke-width:1.4" d="M${CX - 32} 123 H${CX + 32}"/>
+      ${zh(c.name, CX, 142, c.nameSize - 2, 'var(--paper)')}`,
+
+    /* 9. 航空郵件：斜紋邊框，左圖右字 */
+    airmail: c => `<defs><clipPath id="sa-am"><path clip-rule="evenodd" d="M20 28 H240 V172 H20 Z M31 39 V161 H229 V39 Z"/></clipPath></defs>
+      <g clip-path="url(#sa-am)">${Array.from({ length: 24 }, (_, i) => `<path class="o" style="stroke-width:6;stroke-linecap:butt" d="M${i * 16 - 150} 180 L${i * 16} 20"/>`).join('')}</g>
+      <rect x="20" y="28" width="220" height="144" class="o" style="stroke-width:2"/>
+      <rect x="31" y="39" width="198" height="122" class="o" style="stroke-width:1.6"/>
+      ${c.art(88, 100, 0.78)}
+      <path class="o thin" style="stroke-dasharray:4 3" d="M142 50 V150"/>
+      ${ty('AIR MAIL', 186, 62, 11, c.ink, 'middle', 2)}
+      ${zh(c.name, 186, 92, c.nameSize, c.ink)}
+      ${ty(c.en, 186, 110, fit(c.en, 78, 11, 0.5), c.ink, 'middle', 0.5)}
+      <path class="o thin" d="M158 119 H214"/>
+      ${ty(c.date, 186, 134, 9.5, c.ink, 'middle', 0.5)}${ty('PAR AVION', 186, 150, 8.5, c.ink, 'middle', 1.5)}`,
+
+    /* 10. 圓形＋橫跨的緞帶 */
+    banner: c => `
+      <circle cx="${CX}" cy="${CY}" r="92" class="o" style="stroke-width:4"/>
+      <circle cx="${CX}" cy="${CY}" r="85" class="o thin"/>
+      ${zh(c.name, CX, 50, c.nameSize - 1, c.ink)}
+      ${c.art(CX, 94, 0.78)}
+      <path class="f" d="M18 133 H242 L231 144 L242 155 H18 L29 144 Z"/>
+      ${ty(c.en, CX, 148.5, fit(c.en, 170, 14, 2), 'var(--bg)', 'middle', 2)}
+      ${ty(c.date, CX, 169, 10.5, c.ink, 'middle', 1)}`,
+  };
+  const POOL = ['postmark', 'dots', 'scallop', 'oval', 'rect', 'postage', 'seal', 'airmail', 'banner'];
+  /* 有專屬地標的城市，指定最適合的樣式 */
+  const PICK = { NRT: 'postmark', HND: 'banner', KIX: 'seal', ICN: 'rect', HKG: 'oval', BKK: 'triangle', DMK: 'airmail',
+    SIN: 'postage', CDG: 'triangle', LHR: 'banner', JFK: 'postage', SYD: 'oval' };
+  SA.stampTemplates = Object.keys(T);
+
+  const STYLE = `.o{fill:none;stroke:var(--fg);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}.o.thin,.thin{stroke-width:1.2}.art .o{stroke-width:2.8}.art .o.thin,.art .thin{stroke-width:1.6}.f{fill:var(--fg)}.t{fill:var(--fg);fill-opacity:.14}.p{fill:var(--bg)}`;
+
+  /* f：完成的航班。回傳完整的 <svg> 字串（網頁和分享卡片都用這個）。
+     opts.template 可以強制指定樣式（預覽用） */
+  SA.stampSVG = function (f, opts = {}) {
     const r = SA.ROUTE[f.code]; if (!r) return '';
-    const st = REGION_STYLE[r.region] || REGION_STYLE['日本'];
-    const h = hashOf(f.id || f.code), seed = h % 6, side = h % 3 === 0 ? -1 : 1;
-    const name = SA.stampName(f.code);
-    const en = EN[f.code] || f.code;
+    const ink = (REGION_STYLE[r.region] || REGION_STYLE['日本']).ink;
+    const h = hashOf(f.code);
+    const tpl = opts.template || PICK[f.code] || POOL[h % POOL.length];
     const d = new Date(f.completedAt);
-    const date = `${f.code} · ${pad2(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-    const enSize = en.length > 11 ? 13 : en.length > 8 ? 15.5 : 18;
-    const enSpace = en.length > 11 ? 1.5 : 3;
-    const nameSize = name.length > 4 ? 15 : 18;
-    const fid = `sa-worn-${seed}`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 200" style="color:${st.ink}" class="stamp-svg" role="img" aria-label="${name} 戳章 ${date}">
+    const name = SA.stampName(f.code);
+    const c = {
+      en: EN[f.code] || f.code, name, code: f.code, ink, h,
+      date: `${pad2(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`,
+      nameSize: name.length > 4 ? 15 : 18,
+      art: (x, y, s) => `<g class="art" transform="translate(${x} ${y}) scale(${s}) translate(-100 -93)">${artFor(f.code)}</g>`,
+    };
+    const seed = hashOf(f.id || f.code) % 6;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 200" style="--fg:${ink};--bg:${PAPER};--paper:${PAPER};color:${ink}" class="stamp-svg" role="img" aria-label="${name} 戳章 ${c.date}">
       <style>${STYLE}</style>
-      <defs>
-        <filter id="${fid}" x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="${seed + 3}" result="n"/>
-          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  11 0 0 0 -3.1" result="m"/>
-          <feComposite in="SourceGraphic" in2="m" operator="in"/>
-        </filter>
-        <path id="sa-top" d="M${CX - 73} ${CY} A73 73 0 0 1 ${CX + 73} ${CY}"/>
-        <path id="sa-bot" d="M${CX - 85} ${CY} A85 85 0 0 0 ${CX + 85} ${CY}"/>
-      </defs>
-      <g filter="url(#${fid})">
-        ${cancel(side)}
-        ${ring[st.frame]}
-        <circle cx="${CX}" cy="${CY}" r="66" class="o" style="stroke-width:2.4"/>
-        <text fill="currentColor" font-family="${TYPE}" font-weight="700" font-size="${enSize}" letter-spacing="${enSpace}"><textPath href="#sa-top" startOffset="50%" text-anchor="middle">${en}</textPath></text>
-        <text fill="currentColor" font-family="${TYPE}" font-weight="700" font-size="12" letter-spacing="1"><textPath href="#sa-bot" startOffset="50%" text-anchor="middle">${date}</textPath></text>
-        ${star(CX - 79, CY)}${star(CX + 79, CY)}
-        <g class="art" transform="translate(${CX} 90) scale(0.78) translate(-100 -95)">${artFor(f.code)}</g>
-        <path class="o" style="stroke-width:1.6" d="M${CX - 36} 129 H${CX + 36}"/>
-        <text x="${CX}" y="149" text-anchor="middle" fill="currentColor" font-family="${FONT}" font-weight="900" font-size="${nameSize}" letter-spacing="3">${name}</text>
-      </g>
+      <defs><filter id="sa-worn-${seed}" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="${seed + 3}" result="n"/>
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  11 0 0 0 -3.1" result="m"/>
+        <feComposite in="SourceGraphic" in2="m" operator="in"/>
+      </filter></defs>
+      <g filter="url(#sa-worn-${seed})">${T[tpl](c)}</g>
     </svg>`;
   };
 
