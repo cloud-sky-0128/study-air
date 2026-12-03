@@ -23,7 +23,7 @@
       settings: { ...SA.DEFAULT_SETTINGS },
       prefs: { min: '', max: '', regions: [], preferNew: false },
       meta: { lastExportAt: 0, exportFlightCount: 0, firstDataAt: 0, backupSnoozeUntil: 0,
-              achieved: {}, pendingReview: null },
+              achieved: {}, pendingReview: null, guideSeen: 0 },
     };
   }
 

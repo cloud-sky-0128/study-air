@@ -80,7 +80,7 @@
         </div>
       </div>
       <div class="task-row" id="taskRow" hidden>
-        <input id="taskInput" list="taskList" maxlength="60" placeholder="📖 這趟要讀什麼？（可不填）例如：微積分第 3 章">
+        <input id="taskInput" list="taskList" maxlength="60" placeholder="📖 這趟要讀什麼？例如：微積分第 3 章">
         <datalist id="taskList"></datalist>
       </div>
       <div class="actions" id="passActions" hidden>
@@ -100,14 +100,14 @@
       <p class="muted small" id="mapInfo" style="margin:-4px 0 10px"></p>
       <div class="map-wrap" id="mapWrap"></div>
     </div>
-    <div class="panel">
-      <div class="panel-head"><h2>成就</h2><span class="muted" id="achInfo"></span></div>
+    <details class="panel fold" id="achBox">
+      <summary><h2>🏅 成就</h2><span class="muted" id="achInfo"></span></summary>
       <div class="ach-grid" id="achGrid"></div>
-    </div>
-    <div class="passport">
-      <div class="passport-head"><span>REPUBLIC OF STUDY · 讀書護照</span><span id="stampInfo"></span></div>
+    </details>
+    <details class="passport fold" id="stampBox">
+      <summary class="passport-head"><span>REPUBLIC OF STUDY · 讀書護照</span><span id="stampInfo"></span></summary>
       <div class="stamps" id="stamps"></div>
-    </div>
+    </details>
   </section>
 
   <!-- ========== 紀錄 ========== -->
@@ -121,11 +121,11 @@
     </div>
     <div class="panel">
       <details id="manualBox">
-        <summary>📝 手動補登（忘記計時的時候用，只算時數，不蓋章、不給里程）</summary>
+        <summary>📝 手動補登</summary>
         <div class="manual-form">
           <label>日期<input type="date" id="mDate"></label>
           <label>時間<span class="inline"><select id="mH"></select> 小時 <select id="mM"></select> 分</span></label>
-          <label class="grow">讀了什麼<input id="mTask" list="taskList" maxlength="60" placeholder="可不填"></label>
+          <label class="grow">讀了什麼<input id="mTask" list="taskList" maxlength="60" placeholder="例如：英文單字"></label>
           <button class="btn primary" id="mAdd">補登</button>
         </div>
       </details>
@@ -173,12 +173,17 @@
       </div>
       <p class="muted small" id="lastExport"></p>
     </div>
+    <div class="panel settings">
+      <h2>🧭 使用導覽</h2>
+      <div class="actions left"><button class="btn ghost" id="btnGuide">重新看一次導覽</button></div>
+    </div>
     <p class="muted small center">航線與飛行時間為大約值，僅供娛樂參考。讀書航空 v2</p>
   </section>
 </main>
 
 <button class="focus-exit" id="focusExit">✕ 離開專注模式</button>
 <div class="toasts" id="toasts"></div>
+<div class="guide" id="guide" hidden role="dialog" aria-modal="true" aria-label="使用導覽"></div>
 <div class="modal" id="modal"><div class="modal-box" id="modalBox"></div></div>
 <div class="modal" id="shareModal"><div class="modal-box share-box" id="shareBox"></div></div>
 <div class="tablock" id="tabLock" hidden>

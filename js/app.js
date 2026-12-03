@@ -231,7 +231,7 @@
       ${f.task ? `<p>📖 ${esc(f.task)}</p>` : ''}
       <p style="margin-top:14px;color:var(--text)">這趟的專注程度？</p>
       <div class="rate" id="rate">${[1, 2, 3, 4, 5].map(i => `<button data-v="${i}" aria-label="${i} 顆星">★</button>`).join('')}</div>
-      <input id="arrNote" maxlength="80" placeholder="一句心得（可不填）" value="${esc(f.note)}">
+      <input id="arrNote" maxlength="80" placeholder="一句心得" value="${esc(f.note)}">
       <div class="actions"><button class="btn primary" id="arrOk">蓋章收下 📮</button><button class="btn ghost" id="arrShare">📤 分享卡片</button></div>
       ${f.ret ? '' : `<div class="return-offer"><p>還想繼續讀嗎？搭回程班機飛回台灣，再專注 <b>${SA.hText(f.h)}</b>，完成來回會得到特別戳章。</p>
         <button class="btn go" id="arrReturn">🔁 搭回程班機</button></div>`}`);
@@ -589,6 +589,9 @@
       if (id) { rt[id] = f; if (stampAnimId === f.id) stampAnimId = id; }
     }
     const trips = Object.keys(rt).length;
+    const fold = S.prefs.fold || {};
+    $('#achBox').open = !!fold.ach;
+    $('#stampBox').open = fold.stamps !== false || !!stampAnimId;   // 剛蓋章時一定打開
     $('#stampInfo').textContent = out.length ? `${out.length} 個戳章` + (trips ? `・${trips} 趟來回` : '') : '';
     if (!out.length) { $('#stamps').innerHTML = '<div class="empty">還沒有任何戳章，完成第一趟飛行就能蓋章！</div>'; return; }
     $('#stamps').innerHTML = out.map((f, i) => ({ f, i })).reverse().map(({ f, i }) => {
@@ -599,8 +602,13 @@
       return `<div class="stamp ${anim}" style="--r:${rot}deg" title="${esc(SA.stampName(f.code))}・${SA.hText(f.h)}${back ? `・${fmtDate(back.completedAt)} 回程` : ''}">
         ${SA.stampSVG(f)}${back ? '<span class="s-rt">⇄ 來回</span>' : ''}</div>`;
     }).join('');
+    if (stampAnimId) setTimeout(() => $('#stampBox').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
     stampAnimId = null;
   }
+  // 記住成就、護照的展開狀態
+  [['#achBox', 'ach'], ['#stampBox', 'stamps']].forEach(([sel, key]) => $(sel).addEventListener('toggle', () => {
+    S.prefs.fold = { ...(S.prefs.fold || {}), [key]: $(sel).open }; persist();
+  }));
 
   /* ================= 紀錄 ================= */
   function renderRecords() {
@@ -754,6 +762,80 @@
     $('#bkLater').onclick = () => { S.meta.backupSnoozeUntil = Date.now() + 3 * 86400000; persist(); renderFly(); };
   }
 
+  /* ================= 使用導覽 ================= */
+  const GUIDE = [
+    { title: '歡迎搭乘讀書航空 ✈', art: () => `<div><div class="g-board">
+        <div><small>FLIGHT</small><b>SA258</b></div><div><small>DESTINATION</small><b>大阪</b></div><div><small>TIME</small><b>2:30</b></div></div>
+        <div class="g-chips"><span>1.5 小時</span><span>2 小時</span><span>3 小時</span><span>隨便</span></div></div>`,
+      items: [['🎰', '抽一班從<b>桃園</b>起飛的直飛航班，<b>飛行時間就是這次要專心讀書的時間</b>。'],
+              ['⏳', '先選「我現在有多少時間」，抽到的航班不會超過。'],
+              ['📖', '起飛前可以寫下這趟要讀什麼，<b>不填也可以</b>。']] },
+    { title: '飛行中', art: () => `<div style="text-align:center"><svg viewBox="0 0 300 90" width="260"><path d="M20 80 Q150 -10 280 80" fill="none" stroke="#2a3756" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
+        <path d="M20 80 Q85 16 150 12" fill="none" stroke="#5aa9ff" stroke-width="4" stroke-linecap="round"/><text x="150" y="20" font-size="26" text-anchor="middle" fill="#ffc94a">✈</text></svg>
+        <div style="font:700 34px Consolas,monospace;letter-spacing:2px">1:24:36</div>
+        <div class="g-chips"><span>⏸ 暫停</span><span>☕ 休息</span><span>🌙 過夜</span><span>⛶ 專注</span></div></div>`,
+      items: [['☕', '每讀 50 分鐘會問要不要休息（可以在設定改），<b>休息時間不算讀書時間</b>。'],
+              ['🌙', '6 小時以上的長程航班可以<b>降落過夜</b>，下次接著飛。'],
+              ['⏸', '暫停太久會提醒你回來；離開網頁回來時，會問你那段時間要不要算進去。']] },
+    { title: '抵達就蓋章', art: () => `<div class="g-stamps">${['NRT', 'CDG', 'SYD'].map((c, i) =>
+        `<div style="transform:rotate(${[-6, 3, -2][i]}deg)">${SA.stampSVG({ id: 'g' + c, code: c, completedAt: Date.now() })}</div>`).join('')}</div>`,
+      items: [['🛬', '抵達時看看當地時間，幫這趟的專注程度打星星。'],
+              ['📮', '每個城市都有<b>專屬地標戳章</b>，收進你的讀書護照。'],
+              ['🔁', '還想讀？直接搭<b>回程班機</b>，戳章會標示「來回」。']] },
+    { title: '護照與紀錄', art: () => { const lv = [0, 1, 2, 0, 3, 4, 2, 1, 0, 2, 3, 1, 4, 2];
+        return `<div style="text-align:center"><div class="g-card">STUDY AIR・GOLD<b>金卡會員</b>32,580 哩</div>
+        <div class="g-heat">${Array.from({ length: 42 }, (_, i) => `<i class="l${lv[(i * 5 + (i >> 2)) % 14]}"></i>`).join('')}</div></div>`; },
+      items: [['💳', '累積飛行里程，從普卡一路升級到鑽石卡；還有航線地圖和成就徽章。'],
+              ['📊', '紀錄頁有讀書熱度圖，<b>點一下格子</b>就能看那天讀了什麼。'],
+              ['📝', '忘記計時可以<b>手動補登</b>：只算讀書時數，不蓋章、不給里程。']] },
+    { title: '出發前的小提醒', art: () => `<div class="g-tips"><span>💾</span><span>📲</span><span>🔔</span></div>`,
+      items: [['💾', '紀錄<b>只存在這台裝置</b>，不會上傳。換手機或怕不見，記得到設定「匯出備份」。'],
+              ['📲', '加到手機主畫面，就能像 App 一樣使用，沒網路也能飛。'],
+              ['🔔', '允許通知，休息時間到和抵達時才會提醒你。']] },
+  ];
+  let guideAt = 0;
+  function openGuide() {
+    const g = $('#guide');
+    g.innerHTML = `<div class="guide-box">
+      <button class="guide-skip" id="gSkip">略過</button>
+      <div class="guide-track" id="gTrack">${GUIDE.map(p => `<section class="guide-slide">
+        <div class="g-art">${p.art()}</div><h3>${p.title}</h3>
+        <ul>${p.items.map(([ic, t]) => `<li><span>${ic}</span><span>${t}</span></li>`).join('')}</ul></section>`).join('')}</div>
+      <div class="guide-foot"><div class="guide-dots" id="gDots">${GUIDE.map((_, i) => `<button aria-label="第 ${i + 1} 頁"></button>`).join('')}</div>
+        <button class="btn primary" id="gNext"></button></div></div>`;
+    g.hidden = false;
+    const track = $('#gTrack');
+    const go = i => {
+      const left = i * track.clientWidth;
+      track.scrollTo({ left, behavior: 'smooth' });
+      setTimeout(() => { if (Math.abs(track.scrollLeft - left) > 2) { track.scrollLeft = left; sync(); } }, 450);   // 動畫沒跑完時直接跳過去
+    };
+    const sync = () => {
+      guideAt = track.clientWidth ? Math.round(track.scrollLeft / track.clientWidth) : 0;
+      $$('#gDots button').forEach((b, i) => b.classList.toggle('on', i === guideAt));
+      const last = guideAt === GUIDE.length - 1;
+      $('#gNext').textContent = last ? '了解了，開始飛行 ✈' : '下一步';
+      $('#gSkip').hidden = last;
+    };
+    track.addEventListener('scroll', sync, { passive: true });
+    $$('#gDots button').forEach((b, i) => b.onclick = () => go(i));
+    $('#gNext').onclick = () => guideAt === GUIDE.length - 1 ? closeGuide() : go(guideAt + 1);
+    $('#gSkip').onclick = closeGuide;
+    guideAt = 0; sync();
+  }
+  function closeGuide() {
+    $('#guide').hidden = true; $('#guide').innerHTML = '';
+    S.meta.guideSeen = Date.now(); persist();
+  }
+  document.addEventListener('keydown', e => {
+    if ($('#guide').hidden) return;
+    if (e.key === 'Escape') closeGuide();
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      $$('#gDots button')[Math.max(0, Math.min(GUIDE.length - 1, guideAt + (e.key === 'ArrowRight' ? 1 : -1)))].click();
+    }
+  });
+  $('#btnGuide').onclick = openGuide;
+
   /* ================= PWA：安裝 / 離線 ================= */
   let installEvt = null;
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -806,6 +888,8 @@
       const pf = S.meta.pendingReview && S.flights.find(f => f.id === S.meta.pendingReview);
       if (pf && !$('#modal').classList.contains('show')) showArrivalModal(pf);
     }
+    // 第一次使用：顯示導覽（有其他視窗時先不打擾）
+    if (!S.meta.guideSeen && !$('#modal').classList.contains('show')) openGuide();
     persist(); syncAmbience();
   }
   setInterval(tick, 250);
