@@ -1,6 +1,6 @@
 /* 讀書航空 — 離線快取
    每次更新程式檔案時，把 VERSION 改一個新數字，手機上才會換成新版。 */
-const VERSION = 'v2.5.0';
+const VERSION = 'v2.5.1';
 const CACHE = 'study-air-' + VERSION;
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/style.css',

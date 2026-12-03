@@ -597,7 +597,7 @@
       const anim = f.id === stampAnimId ? 'stamp-in' : '';
       const back = rt[f.id];
       return `<div class="stamp ${anim}" style="--r:${rot}deg" title="${esc(SA.stampName(f.code))}・${SA.hText(f.h)}${back ? `・${fmtDate(back.completedAt)} 回程` : ''}">
-        ${SA.stampSVG(f)}${back ? '<span class="s-rt">⇄ 來回</span>' : ''}${f.task ? `<div class="s-task">${esc(f.task)}</div>` : ''}</div>`;
+        ${SA.stampSVG(f)}${back ? '<span class="s-rt">⇄ 來回</span>' : ''}</div>`;
     }).join('');
     stampAnimId = null;
   }
